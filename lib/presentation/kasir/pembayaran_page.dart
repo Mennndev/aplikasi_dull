@@ -14,6 +14,7 @@ class _PembayaranPageState
     extends State<PembayaranPage> {
 
   List orders = [];
+  bool isLoading = true;
 
   @override
   void initState() {
@@ -21,17 +22,22 @@ class _PembayaranPageState
     loadData();
   }
 
-  Future loadData() async {
+  Future<void> loadData() async {
 
-    orders =
-    await DatabaseHelper.instance
-        .getPendingPayments();
+    setState(() {
+      isLoading = true;
+    });
 
-    setState(() {});
+    orders = await DatabaseHelper.instance
+        .getPaymentOrders();
+
+    setState(() {
+      isLoading = false;
+    });
   }
 
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
 
     return Scaffold(
 
@@ -42,17 +48,25 @@ class _PembayaranPageState
         ),
       ),
 
-      body: ListView.builder(
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
+          : orders.isEmpty
+              ? const Center(
+                  child: Text(
+                    "Belum ada data pembayaran",
+                  ),
+                )
+              : ListView.builder(
 
         itemCount: orders.length,
 
-        itemBuilder:(context,index){
+        itemBuilder: (context, index) {
 
           final order =
           orders[index];
-          final isPending =
-              order['status'] ==
-                  'pending_payment';
+          final isPending = order['status'] == 'pending_payment';
 
           return Card(
 
@@ -81,7 +95,7 @@ class _PembayaranPageState
 
                   await loadData();
 
-                  if(!mounted)return;
+                  if (!mounted) return;
 
                   ScaffoldMessenger
                       .of(context)
@@ -102,9 +116,7 @@ class _PembayaranPageState
 
                 child:
                 Text(
-                  isPending
-                  ? "BAYAR"
-                  : "LUNAS",
+                  isPending ? "BAYAR" : "LUNAS",
                 ),
               ),
             ),

@@ -200,8 +200,8 @@ Future<void> createOrderItem({
   );
 }
 
-Future<List<Map<String,dynamic>>>
-getPendingPayments() async {
+Future<List<Map<String, dynamic>>>
+getPaymentOrders() async {
 
   final db = await database;
 
@@ -212,12 +212,7 @@ getPendingPayments() async {
       'pending_payment',
       'paid',
     ],
-    orderBy: '''
-      CASE status
-        WHEN 'pending_payment' THEN 0
-        ELSE 1
-      END, id DESC
-    ''',
+    orderBy: 'id DESC',
   );
 }
 
