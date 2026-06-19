@@ -3,9 +3,7 @@ import 'package:kedai_dull/core/database/database_helper.dart';
 import 'package:kedai_dull/core/data/models/order_item_model.dart';
 import 'package:kedai_dull/providers/order_provider.dart';
 import 'package:provider/provider.dart';
-
-// Tambahkan import halaman pembayaran
-import 'package:kedai_dull/presentation/kasir/pembayaran_page.dart'; 
+import '../login/login_page.dart'; // Pastikan path ini sesuai dengan letak login_page Anda
 
 class InputPesananPage extends StatefulWidget {
   const InputPesananPage({super.key});
@@ -42,6 +40,42 @@ class _InputPesananPageState extends State<InputPesananPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Input Pesanan"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.red),
+            tooltip: 'Logout',
+            onPressed: () {
+              // Menampilkan Dialog Konfirmasi sebelum Logout
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Konfirmasi Logout"),
+                  content: const Text("Apakah Anda yakin ingin keluar dari akun kasir?"),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("Batal"),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      onPressed: () {
+                        // Menghapus seluruh tumpukan halaman dan kembali ke halaman Login
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      child: const Text("Keluar", style: TextStyle(color: Colors.white)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -61,38 +95,40 @@ class _InputPesananPageState extends State<InputPesananPage> {
           /// LIST MENU
           Expanded(
             flex: 2,
-            child: ListView.builder(
-              itemCount: menus.length,
-              itemBuilder: (_, index) {
-                final menu = menus[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: ListTile(
-                    title: Text(menu['name']),
-                    subtitle: Text("Rp ${menu['price']}"),
-                    trailing: IconButton(
-                      icon: const Icon(
-                        Icons.add_circle,
-                        color: Colors.green,
-                      ),
-                      onPressed: () {
-                        orderProvider.addItem(
-                          OrderItemModel(
-                            menuId: menu['id'],
-                            menuName: menu['name'],
-                            qty: 1,
-                            price: menu['price'],
+            child: menus.isEmpty
+                ? const Center(child: Text("Menu tidak tersedia"))
+                : ListView.builder(
+                    itemCount: menus.length,
+                    itemBuilder: (_, index) {
+                      final menu = menus[index];
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        child: ListTile(
+                          title: Text(menu['name']),
+                          subtitle: Text("Rp ${menu['price']}"),
+                          trailing: IconButton(
+                            icon: const Icon(
+                              Icons.add_circle,
+                              color: Colors.green,
+                            ),
+                            onPressed: () {
+                              orderProvider.addItem(
+                                OrderItemModel(
+                                  menuId: menu['id'],
+                                  menuName: menu['name'],
+                                  qty: 1,
+                                  price: menu['price'],
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
 
           const Divider(),
@@ -110,25 +146,32 @@ class _InputPesananPageState extends State<InputPesananPage> {
                   ),
                 ),
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: orderProvider.cart.length,
-                    itemBuilder: (_, index) {
-                      final item = orderProvider.cart[index];
-                      return ListTile(
-                        title: Text(item.menuName),
-                        subtitle: Text("${item.qty} x Rp ${item.price}"),
-                        trailing: IconButton(
-                          icon: const Icon(
-                            Icons.delete,
-                            color: Colors.red,
+                  child: orderProvider.cart.isEmpty
+                      ? const Center(
+                          child: Text(
+                            "Keranjang kosong",
+                            style: TextStyle(color: Colors.grey),
                           ),
-                          onPressed: () {
-                            orderProvider.removeItem(index);
+                        )
+                      : ListView.builder(
+                          itemCount: orderProvider.cart.length,
+                          itemBuilder: (_, index) {
+                            final item = orderProvider.cart[index];
+                            return ListTile(
+                              title: Text(item.menuName),
+                              subtitle: Text("${item.qty} x Rp ${item.price}"),
+                              trailing: IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () {
+                                  orderProvider.removeItem(index);
+                                },
+                              ),
+                            );
                           },
                         ),
-                      );
-                    },
-                  ),
                 ),
               ],
             ),
@@ -194,14 +237,6 @@ class _InputPesananPageState extends State<InputPesananPage> {
                         const SnackBar(
                           backgroundColor: Colors.green,
                           content: Text("Pesanan berhasil dibuat"),
-                        ),
-                      );
-
-                      // NAVIGASI KE HALAMAN PEMBAYARAN
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PembayaranPage(),
                         ),
                       );
                     },

@@ -10,7 +10,7 @@ class PembayaranPage extends StatefulWidget {
 
 class _PembayaranPageState extends State<PembayaranPage> {
   List orders = [];
-  bool isLoading = true; // Indikator loading data
+  bool isLoading = true;
 
   @override
   void initState() {
@@ -18,7 +18,6 @@ class _PembayaranPageState extends State<PembayaranPage> {
     loadData();
   }
 
-  // Mengubah fungsi menjadi Future<void> agar bisa digunakan oleh RefreshIndicator
   Future<void> loadData() async {
     setState(() {
       isLoading = true;
@@ -26,6 +25,7 @@ class _PembayaranPageState extends State<PembayaranPage> {
 
     final data = await DatabaseHelper.instance.getPendingPayments();
     
+    if (!mounted) return;
     setState(() {
       orders = data;
       isLoading = false;
@@ -40,11 +40,10 @@ class _PembayaranPageState extends State<PembayaranPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: loadData, // Tombol manual refresh di AppBar
+            onPressed: loadData,
           )
         ],
       ),
-      // Menggunakan RefreshIndicator agar halaman bisa ditarik ke bawah untuk memuat data baru
       body: RefreshIndicator(
         onRefresh: loadData,
         child: isLoading
@@ -79,7 +78,6 @@ class _PembayaranPageState extends State<PembayaranPage> {
                             "Meja ${order['table_number']}",
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          // Menampilkan Nomor Pesanan jika ada
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -87,7 +85,10 @@ class _PembayaranPageState extends State<PembayaranPage> {
                                 Text("No: ${order['order_number']}"),
                               Text(
                                 "Total: Rp ${order['total']}",
-                                style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  color: Colors.green, 
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),

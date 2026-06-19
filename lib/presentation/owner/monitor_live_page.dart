@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
-
 import '../../core/database/database_helper.dart';
+import '../login/login_page.dart';
 
 class MonitorLivePage extends StatefulWidget {
   const MonitorLivePage({super.key});
 
   @override
-  State<MonitorLivePage> createState() =>
-      _MonitorLivePageState();
+  State<MonitorLivePage> createState() => _MonitorLivePageState();
 }
 
-class _MonitorLivePageState
-    extends State<MonitorLivePage> {
-
-  List pending = [];
-  List cooking = [];
-  List completed = [];
+class _MonitorLivePageState extends State<MonitorLivePage> {
+  int totalOrders = 0;
+  int completedOrders = 0;
+  bool isLoading = true;
 
   @override
   void initState() {
@@ -23,112 +20,95 @@ class _MonitorLivePageState
     loadData();
   }
 
-  Future loadData() async {
+  Future<void> loadData() async {
+    setState(() {
+      isLoading = true;
+    });
 
-    pending =
-    await DatabaseHelper.instance
-        .getOrdersByStatus(
-      'pending_payment',
-    );
+    final total = await DatabaseHelper.instance.getTotalOrders();
+    final completed = await DatabaseHelper.instance.getCompletedOrders();
 
-    cooking =
-    await DatabaseHelper.instance
-        .getOrdersByStatus(
-      'cooking',
-    );
-
-    completed =
-    await DatabaseHelper.instance
-        .getOrdersByStatus(
-      'completed',
-    );
-
-    setState(() {});
+    if (!mounted) return;
+    setState(() {
+      totalOrders = total;
+      completedOrders = completed;
+      isLoading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-
       appBar: AppBar(
-        title:
-        const Text(
-          "Monitor Live",
-        ),
-      ),
-
-      body: ListView(
-
-        children: [
-
-          buildSection(
-            "Menunggu Pembayaran",
-            pending,
+        title: const Text("Monitor Live"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: loadData,
           ),
-
-          buildSection(
-            "Sedang Dimasak",
-            cooking,
-          ),
-
-          buildSection(
-            "Selesai",
-            completed,
-          ),
-
-        ],
-      ),
-    );
-  }
-
-  Widget buildSection(
-      String title,
-      List data) {
-
-    return Card(
-
-      margin:
-      const EdgeInsets.all(10),
-
-      child: Padding(
-        padding:
-        const EdgeInsets.all(10),
-
-        child: Column(
-
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
-
-          children: [
-
-            Text(
-              title,
-              style:
-              const TextStyle(
-                fontSize: 18,
-                fontWeight:
-                FontWeight.bold,
-              ),
-            ),
-
-            const Divider(),
-
-            ...data.map((e){
-
-              return ListTile(
-                title:
-                Text(
-                  "Meja ${e['table_number']}",
-                ),
-                subtitle:
-                Text(
-                  "Rp ${e['total']}",
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.red),
+            tooltip: 'Logout',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Konfirmasi Logout"),
+                  content: const Text("Apakah Anda yakin ingin keluar dari akun owner?"),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("Batal"),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      onPressed: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      child: const Text("Keluar", style: TextStyle(color: Colors.white)),
+                    ),
+                  ],
                 ),
               );
-            })
-          ],
-        ),
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: loadData,
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.receipt, color: Colors.blue, size: 40),
+                      title: const Text("Total Semua Pesanan"),
+                      trailing: Text(
+                        "$totalOrders",
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.check_circle, color: Colors.green, size: 40),
+                      title: const Text("Pesanan Selesai (Completed)"),
+                      trailing: Text(
+                        "$completedOrders",
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

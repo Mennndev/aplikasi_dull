@@ -1,279 +1,144 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
-
 import '../../core/database/database_helper.dart';
+import '../login/login_page.dart';
 
 class LaporanPage extends StatefulWidget {
   const LaporanPage({super.key});
 
   @override
-  State<LaporanPage> createState() =>
-      _LaporanPageState();
+  State<LaporanPage> createState() => _LaporanPageState();
 }
 
-class _LaporanPageState
-    extends State<LaporanPage> {
-
-  int revenue = 0;
-  int totalOrders = 0;
-  int completedOrders = 0;
-
-  List products = [];
+class _LaporanPageState extends State<LaporanPage> {
+  int totalRevenue = 0;
+  List bestSelling = [];
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    loadData();
+    loadLaporan();
   }
 
-  Future loadData() async {
+  Future<void> loadLaporan() async {
+    setState(() {
+      isLoading = true;
+    });
 
-    revenue =
-        await DatabaseHelper.instance
-            .getTotalRevenue();
+    final revenue = await DatabaseHelper.instance.getTotalRevenue();
+    final products = await DatabaseHelper.instance.getBestSellingProducts();
 
-    totalOrders =
-        await DatabaseHelper.instance
-            .getTotalOrders();
-
-    completedOrders =
-        await DatabaseHelper.instance
-            .getCompletedOrders();
-
-    products =
-        await DatabaseHelper.instance
-            .getBestSellingProducts();
-
-    setState(() {});
+    if (!mounted) return;
+    setState(() {
+      totalRevenue = revenue;
+      bestSelling = products;
+      isLoading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-
       appBar: AppBar(
-        title:
-            const Text("Laporan Owner"),
-      ),
-
-      body: SingleChildScrollView(
-
-        padding:
-            const EdgeInsets.all(16),
-
-        child: Column(
-
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
-
-          children: [
-
-            const Text(
-              "Dashboard Statistik",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            Row(
-              children: [
-
-                Expanded(
-                  child:
-                      buildStatCard(
-                    "Omset",
-                    "Rp $revenue",
-                    Icons.payments,
-                  ),
-                ),
-
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child:
-                      buildStatCard(
-                    "Pesanan",
-                    totalOrders
-                        .toString(),
-                    Icons.receipt,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            buildStatCard(
-              "Pesanan Selesai",
-              completedOrders
-                  .toString(),
-              Icons.check_circle,
-            ),
-
-            const SizedBox(height: 25),
-
-            const Text(
-              "Grafik Penjualan",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            SizedBox(
-              height: 250,
-              child: LineChart(
-                LineChartData(
-
-                  gridData:
-                      const FlGridData(
-                    show: true,
-                  ),
-
-                  borderData:
-                      FlBorderData(
-                    show: true,
-                  ),
-
-                  lineBarsData: [
-
-                    LineChartBarData(
-                      isCurved: true,
-
-                      spots: const [
-
-                        FlSpot(1, 150),
-
-                        FlSpot(2, 300),
-
-                        FlSpot(3, 250),
-
-                        FlSpot(4, 500),
-
-                        FlSpot(5, 450),
-
-                        FlSpot(6, 600),
-
-                        FlSpot(7, 700),
-                      ],
-                    )
+        title: const Text("Laporan Grafik & Omzet"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: loadLaporan,
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.red),
+            tooltip: 'Logout',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Konfirmasi Logout"),
+                  content: const Text("Apakah Anda yakin ingin keluar dari akun owner?"),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("Batal"),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      onPressed: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginPage(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      child: const Text("Keluar", style: TextStyle(color: Colors.white)),
+                    ),
                   ],
                 ),
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            const Text(
-              "Produk Terlaris",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            ...products.asMap().entries.map(
-              (entry) {
-
-                int index =
-                    entry.key;
-
-                var product =
-                    entry.value;
-
-                return Card(
-
-                  child: ListTile(
-
-                    leading: CircleAvatar(
-                      child: Text(
-                        "${index + 1}",
-                      ),
-                    ),
-
-                    title: Text(
-                      product[
-                          'menu_name'],
-                    ),
-
-                    trailing: Text(
-                      "${product['total_sold']}x",
-                      style:
-                          const TextStyle(
-                        fontWeight:
-                            FontWeight
-                                .bold,
+              );
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: loadLaporan,
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    color: Colors.green.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Total Pendapatan (Pesanan Selesai):",
+                            style: TextStyle(fontSize: 14, color: Colors.grey),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            "Rp $totalRevenue",
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-
-            const SizedBox(height: 30),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildStatCard(
-    String title,
-    String value,
-    IconData icon,
-  ) {
-    return Card(
-
-      elevation: 4,
-
-      child: Padding(
-
-        padding:
-            const EdgeInsets.all(16),
-
-        child: Column(
-
-          children: [
-
-            Icon(
-              icon,
-              size: 40,
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              title,
-              style:
-                  const TextStyle(
-                fontSize: 16,
+                  const SizedBox(height: 20),
+                  const Text(
+                    "10 Produk Terlaris (Best Selling)",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const Divider(),
+                  bestSelling.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(20.0),
+                          child: Center(child: Text("Belum ada rekaman data produk terjual.")),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: bestSelling.length,
+                          itemBuilder: (context, index) {
+                            final item = bestSelling[index];
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.orange.shade100,
+                                child: Text("${index + 1}", style: const TextStyle(color: Colors.orange)),
+                              ),
+                              title: Text(item['menu_name'] ?? 'Menu Tidak Diketahui', style: const TextStyle(fontWeight: FontWeight.w500)),
+                              trailing: Text(
+                                "${item['total_sold']} Terjual",
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                              ),
+                            );
+                          },
+                        ),
+                ],
               ),
-            ),
-
-            const SizedBox(height: 5),
-
-            Text(
-              value,
-              style:
-                  const TextStyle(
-                fontSize: 18,
-                fontWeight:
-                    FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
