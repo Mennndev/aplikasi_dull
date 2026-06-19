@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'input_pesanan_page.dart';
+import 'pembayaran_page.dart';
 
 class KasirDashboard
     extends StatefulWidget {
@@ -23,11 +24,7 @@ class _KasirDashboardState
 
     const InputPesananPage(),
 
-    const Center(
-      child: Text(
-        "Pembayaran",
-      ),
-    ),
+    const PembayaranPage(),
 
     const Center(
       child: Text(

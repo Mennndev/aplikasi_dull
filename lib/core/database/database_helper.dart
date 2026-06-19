@@ -207,9 +207,17 @@ getPendingPayments() async {
 
   return await db.query(
     'orders',
-    where: 'status=?',
-    whereArgs: ['pending_payment'],
-    orderBy: 'id DESC',
+    where: 'status IN (?,?)',
+    whereArgs: [
+      'pending_payment',
+      'paid',
+    ],
+    orderBy: '''
+      CASE status
+        WHEN 'pending_payment' THEN 0
+        ELSE 1
+      END, id DESC
+    ''',
   );
 }
 

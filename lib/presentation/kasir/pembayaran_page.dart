@@ -38,7 +38,7 @@ class _PembayaranPageState
       appBar: AppBar(
         title:
         const Text(
-          "Verifikasi Pembayaran",
+          "Pembayaran",
         ),
       ),
 
@@ -50,6 +50,9 @@ class _PembayaranPageState
 
           final order =
           orders[index];
+          final isPending =
+              order['status'] ==
+                  'pending_payment';
 
           return Card(
 
@@ -60,13 +63,15 @@ class _PembayaranPageState
               ),
 
               subtitle: Text(
-                "Rp ${order['total']}",
+                "Rp ${order['total']} • ${isPending ? 'Menunggu Pembayaran' : 'Sudah Dibayar'}",
               ),
 
               trailing:
               ElevatedButton(
 
-                onPressed: () async {
+                onPressed: !isPending
+                    ? null
+                    : () async {
 
                   await DatabaseHelper
                       .instance
@@ -96,8 +101,10 @@ class _PembayaranPageState
                 },
 
                 child:
-                const Text(
-                  "VERIFIKASI",
+                Text(
+                  isPending
+                  ? "BAYAR"
+                  : "LUNAS",
                 ),
               ),
             ),
